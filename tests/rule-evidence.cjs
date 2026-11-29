@@ -9,15 +9,18 @@ const { ruleEvidence, supportAnchor, contextSeries } = require('../src/helpers/r
 const line = series => ({ start_fen: 'base', san: ['a3', 'a6', 'b3'], fens: ['p1', 'p2', 'p3'], feature_series: series })
 const claim = (rule_id, features, extra = {}) => ({ rule_id, features, support_ply: 3, support_fen: 'p3', baseline_fen: 'base', ...extra })
 
-const black = ruleEvidence(claim('king_under_pressure', ['BLACK_KING_DANGER', 'WHITE_KING_TROPISM']),
-  line({ BLACK_KING_DANGER: [20, 30, 40, 100], WHITE_KING_TROPISM: [10, 11, 13, 17] }))
-assert.deepEqual(black.checks.map(c => [c.value, c.limit, c.passed]), [[80, 60, true], [7, 5, true]])
-const white = ruleEvidence(claim('king_under_pressure', ['WHITE_KING_DANGER', 'BLACK_KING_TROPISM']),
-  line({ WHITE_KING_DANGER: [-20, -30, -40, -100], BLACK_KING_TROPISM: [-10, -11, -13, -17] }))
-assert.deepEqual(white.checks.map(c => c.value), [80, 7])
-const incomplete = ruleEvidence(claim('king_under_pressure', ['WHITE_KING_DANGER', 'BLACK_KING_TROPISM']),
-  line({ WHITE_KING_DANGER: [-20, -30, -40, -100] }))
-assert.equal(incomplete.checks[1].passed, null)
+// King pressure is one gate: the change in king danger.
+const black = ruleEvidence(claim('king_under_pressure', ['BLACK_KING_DANGER']),
+  line({ BLACK_KING_DANGER: [20, 130, 240, 500] }))
+assert.deepEqual(black.checks.map(c => [c.value, c.limit, c.passed]), [[480, 400, true]])
+const white = ruleEvidence(claim('king_under_pressure', ['WHITE_KING_DANGER']),
+  line({ WHITE_KING_DANGER: [-20, -130, -240, -500] }))
+assert.deepEqual(white.checks.map(c => c.value), [480])
+const below = ruleEvidence(claim('king_under_pressure', ['BLACK_KING_DANGER']),
+  line({ BLACK_KING_DANGER: [20, 30, 40, 100] }))
+assert.deepEqual(below.checks.map(c => [c.value, c.passed]), [[80, false]])
+const incomplete = ruleEvidence(claim('king_under_pressure', ['WHITE_KING_DANGER']), line({}))
+assert.deepEqual(incomplete.checks.map(c => c.passed), [null])
 
 const mobility = ruleEvidence(claim('activity_improved', ['BLACK_PIECE_ACTIVITY']),
   line({ BLACK_PIECE_ACTIVITY: [-10, -12, -15, -17], MATERIAL_BALANCE: [0, 0, 0, 100] }))
@@ -26,8 +29,8 @@ assert.equal(mobility.checks[0].value, 7)
 assert.equal(mobility.checks[1].passed, false) // strict <100, not <=100
 
 const pawn = ruleEvidence(claim('pawn_structure_improved', ['BLACK_PAWN_DOUBLED', 'BLACK_PAWN_ISOLATED', 'BLACK_PAWN_BACKWARD', 'EVALUATE_PAWNS']),
-  line({ EVALUATE_PAWNS: [0, 0, -4, -12], BLACK_PAWN_DOUBLED: [-2, -2, -2, -2], BLACK_PAWN_ISOLATED: [-2, -2, -2, -1], BLACK_PAWN_BACKWARD: [0, 0, 0, 0] }))
-assert.deepEqual(pawn.checks.map(c => c.value), [12, 1])
+  line({ EVALUATE_PAWNS: [0, 0, -4, -30], BLACK_PAWN_DOUBLED: [-2, -2, -2, -2], BLACK_PAWN_ISOLATED: [-2, -2, -2, -1], BLACK_PAWN_BACKWARD: [0, 0, 0, 0] }))
+assert.deepEqual(pawn.checks.map(c => c.value), [30, 1])
 assert.ok(pawn.checks.every(c => c.passed))
 
 const anchorLine = { ...line({ WHITE_SPACE: [0, 12, 24, 50] }), fens: ['p1', 'p2', 'p1'] }

@@ -10,6 +10,11 @@ import {
   type LlmEffort,
   type LlmProvider,
 } from '@/constants/llmProviders'
+import {
+  COMMENTARY_WRITER_OPTIONS,
+  DEFAULT_COMMENTARY_WRITER,
+  type CommentaryWriter,
+} from '@/constants/commentaryWriters'
 
 const EXAMPLES = [
   { id: 'Test', path: '/data/short.pgn', label: 'Test' },
@@ -30,6 +35,11 @@ const LandingNewAnalysis: React.FC = () => {
   const [effort, setEffort] = useState<LlmEffort>(manager.getModelParams().effort)
   const [commentaryLevel, setCommentaryLevel] = useState<string>('intermediate')
   const [commentSide, setCommentSide] = useState<string>('both')
+  const [commentaryWriter, setCommentaryWriter] = useState<CommentaryWriter>(DEFAULT_COMMENTARY_WRITER)
+  const selectedWriterOption = useMemo(
+    () => COMMENTARY_WRITER_OPTIONS.find((o) => o.value === commentaryWriter),
+    [commentaryWriter],
+  )
   const selectedProviderOption = useMemo(
     () => LLM_PROVIDER_OPTIONS.find((o) => o.value === provider),
     [provider],
@@ -115,6 +125,7 @@ const LandingNewAnalysis: React.FC = () => {
         llm_effort: effort,
         commentary_level: commentaryLevel,
         comment_side: commentSide,
+        commentary_writer: commentaryWriter,
       })
       sessionStorage.setItem(`aca_pgn_${job.job_id}`, pgn.trim())
       router.push(`/job/${job.job_id}`)
@@ -169,6 +180,18 @@ const LandingNewAnalysis: React.FC = () => {
         }}
       />
       <div className="mt-1 text-right text-[11px] text-text-tertiary">{moveCountHint(pgn)}</div>
+
+      <div className="mt-3.5">
+        <div className="mb-1 text-[11px] text-text-tertiary">Commentary writer</div>
+        <Select
+          value={commentaryWriter}
+          onChange={(v) => setCommentaryWriter(v as CommentaryWriter)}
+          options={COMMENTARY_WRITER_OPTIONS.map((o) => ({ value: o.value, label: o.label, hint: o.hint }))}
+        />
+        {selectedWriterOption ? (
+          <p className="mt-1 text-[10px] leading-snug text-text-tertiary">{selectedWriterOption.explanation}</p>
+        ) : null}
+      </div>
 
       <div className="mt-3.5 flex flex-col gap-3.5 sm:flex-row">
         <div className="min-w-0 flex-1">

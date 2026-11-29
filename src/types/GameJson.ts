@@ -213,6 +213,8 @@ export interface GameMetadata {
   /** Pre-analysis options the commentary was generated with. */
   commentary_level?: string | null
   comment_side?: string | null
+  /** b | p | t; absent in games analysed before the writer was a job option. */
+  commentary_writer?: string | null
 }
 
 export interface AnalysisInfo {

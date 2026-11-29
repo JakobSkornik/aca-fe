@@ -23,6 +23,7 @@ class JobService {
       llm_effort?: string
       commentary_level?: string
       comment_side?: string
+      commentary_writer?: string
     },
   ): Promise<JobResponse> {
     const res = await fetch(`${API_URL}/jobs/submit`, {
@@ -34,6 +35,7 @@ class JobService {
         llm_effort: opts?.llm_effort,
         commentary_level: opts?.commentary_level,
         comment_side: opts?.comment_side,
+        commentary_writer: opts?.commentary_writer,
       }),
     })
     if (!res.ok) {

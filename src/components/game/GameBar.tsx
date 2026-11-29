@@ -1,5 +1,6 @@
 import React from 'react'
 import { useGameState } from '@/contexts/GameStateContext'
+import { commentaryWriterLabel } from '@/constants/commentaryWriters'
 
 /** One labelled info row, rendered only when it has a value. */
 const InfoRow: React.FC<{ label: string; value?: React.ReactNode }> = ({
@@ -36,6 +37,7 @@ const GameBar: React.FC = () => {
     (clean(meta?.opening_eco) ? ` (${clean(meta?.opening_eco)})` : '')
   const level = clean(meta?.commentary_level)
   const side = meta?.comment_side && meta.comment_side !== 'both' ? meta.comment_side : ''
+  const writer = commentaryWriterLabel(meta?.commentary_writer)
 
   return (
     <div className="gameinfo">
@@ -57,6 +59,7 @@ const GameBar: React.FC = () => {
         label="Commentary"
         value={level ? `${level}${side ? ` · ${side} only` : ''}` : undefined}
       />
+      <InfoRow label="Writer" value={writer || undefined} />
       <InfoRow label="Moves" value={moveCount ? Math.ceil(moveCount / 2) : undefined} />
       </details>
     </div>

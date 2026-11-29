@@ -76,10 +76,6 @@ export function ruleEvidence(claim: CommentFactsClaim, line: CommentFactsLine | 
   if (id === 'king_under_pressure' || id === 'king_safer') {
     const pressure = id === 'king_under_pressure'
     addDelta('KING_DANGER', pressure ? 'Increase in king danger' : 'Decrease in king danger', T.king_safety, pressure ? -1 : 1)
-    const name = feature('KING_TROPISM')
-    const opponentSign = name?.startsWith('BLACK_') ? -1 : name?.startsWith('WHITE_') ? 1 : NaN
-    add(pressure ? 'Increase in opposing tropism' : 'Decrease in opposing tropism', name ? [name] : [], 'feature points',
-      delta(name, opponentSign * (pressure ? 1 : -1)), T.king_tropism_corroborate)
   } else if (id === 'pawn_structure_improved' || id === 'pawn_structure_weakened') {
     const direction = id === 'pawn_structure_improved' ? 1 : -1
     const names = ['PAWN_DOUBLED', 'PAWN_ISOLATED', 'PAWN_BACKWARD'].map(f => `${side}_${f}`)

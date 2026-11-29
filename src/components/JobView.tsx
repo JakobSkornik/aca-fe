@@ -10,6 +10,7 @@ import { useBackendHealth } from '@/hooks/useBackendHealth'
 import { JobPipeline } from '@/components/job/JobPipeline'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { modelSummaryForProvider } from '@/constants/llmProviders'
+import { commentaryWriterLabel } from '@/constants/commentaryWriters'
 
 interface JobViewProps {
   jobId: string
@@ -324,6 +325,12 @@ const JobView: React.FC<JobViewProps> = ({ jobId }) => {
                   <dt className="shrink-0 text-text-tertiary">Language</dt>
                   <dd className="text-right capitalize text-text-secondary">{job.commentary_level || 'intermediate'}</dd>
                 </div>
+                {commentaryWriterLabel(job.commentary_writer) ? (
+                  <div className="flex justify-between gap-2">
+                    <dt className="shrink-0 text-text-tertiary">Writer</dt>
+                    <dd className="text-right text-text-secondary">{commentaryWriterLabel(job.commentary_writer)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-2">
                   <dt className="shrink-0 text-text-tertiary">Side</dt>
                   <dd className="text-right capitalize text-text-secondary">{job.comment_side || 'both'}</dd>

@@ -28,6 +28,7 @@ export interface JobResponse {
   llm_effort: string | null
   commentary_level?: string | null
   comment_side?: string | null
+  commentary_writer?: string | null
   error: string | null
   queued_ahead: number | null
   pgn_preview: string | null
