@@ -82,5 +82,3 @@ export function JobPipeline({ status, failedAtEngine = true }: Props) {
     </div>
   )
 }
-
-export default JobPipeline

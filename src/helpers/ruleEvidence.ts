@@ -2,7 +2,7 @@ import type { CommentFactsClaim, CommentFactsLine } from '@/types/GameJson'
 import { featureLabel, featureUnit } from './featureMeta'
 import { RULE_THRESHOLDS as T, COUNT_CLAIM_WEIGHTS as W } from './ruleReference.generated'
 
-export type Operator = '≥' | '>' | '<' | '='
+type Operator = '≥' | '>' | '<' | '='
 export interface EvidenceCheck {
   label: string
   features: string[]
@@ -34,7 +34,7 @@ export function evidenceUnit(name: string): string {
   return unit === 'cp' ? 'feature cp' : unit === 'squares' ? 'squares' : unit === 'pawns' ? 'pawns' : 'count'
 }
 
-export function compare(value: number, operator: Operator, limit: number) {
+function compare(value: number, operator: Operator, limit: number) {
   return operator === '≥' ? value >= limit : operator === '>' ? value > limit : operator === '<' ? value < limit : value === limit
 }
 

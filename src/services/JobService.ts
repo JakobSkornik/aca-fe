@@ -3,6 +3,26 @@ import { GameJson } from '@/types/GameJson'
 
 export type ProviderAlert = { provider: string; kind: 'credits'; since: number; last_seen: number; message: string }
 
+/** What a job may choose and the backend's defaults (`GET /jobs/options`). */
+export type JobOptions = {
+  providers: {
+    key: string
+    label: string
+    model: string | null
+    /** The backend has the provider's API key and knows a model for it. */
+    configured: boolean
+    supports_effort: boolean
+  }[]
+  default_provider: string
+  efforts: string[]
+  default_effort: string
+  writers: { key: string; description: string }[]
+  default_writer: string
+  levels: string[]
+  default_level: string
+  sides: string[]
+}
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000'
 
 function apiUrlToWsBase(apiUrl: string): string {
@@ -59,6 +79,15 @@ class JobService {
     if (!res.ok) {
       const t = await res.text()
       throw new Error(t || `Retry failed: ${res.statusText}`)
+    }
+    return res.json()
+  }
+
+  /** Providers, models and defaults of the backend (its app/config/llm.py and .env). */
+  async getJobOptions(): Promise<JobOptions> {
+    const res = await fetch(`${API_URL}/jobs/options`)
+    if (!res.ok) {
+      throw new Error(`Failed to get job options: ${res.statusText}`)
     }
     return res.json()
   }

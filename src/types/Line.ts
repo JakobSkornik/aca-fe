@@ -7,7 +7,7 @@ export type LineStep = {
   to?: string
 }
 
-export type KeyFactor = {
+type KeyFactor = {
   text: string
   text_state?: string | null
   features?: string[]

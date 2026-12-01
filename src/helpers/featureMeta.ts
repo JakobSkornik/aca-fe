@@ -1,7 +1,7 @@
 /**
  * Human-readable labels, units and explanations for the positional features.
  * The data is generated from the backend feature catalog (the single source of
- * truth) — see featureMeta.generated.ts and scripts/export_feature_meta.py.
+ * truth) — see featureMeta.generated.ts and scripts/export-feature-meta.py.
  * Feature keys are either a global term (e.g. MATERIAL_BALANCE) or side-prefixed
  * (WHITE_/BLACK_) base concepts.
  */
@@ -37,19 +37,6 @@ export function featureDescription(name: string): string {
 /** Natural unit for a feature ('cp' shows as pawns; others as integer counts). */
 export function featureUnit(name: string): FeatureUnit {
   return (FEATURE_META[name] ?? FEATURE_META[baseName(name)])?.unit ?? 'cp'
-}
-
-const UNIT_SUFFIX: Record<FeatureUnit, string> = {
-  cp: '',
-  squares: ' sq',
-  pawns: ' pawns',
-  count: '',
-  flag: '',
-}
-
-/** Short suffix shown after an integer-count delta (empty for centipawns). */
-export function featureUnitSuffix(unit: FeatureUnit): string {
-  return UNIT_SUFFIX[unit]
 }
 
 /** Provenance of a feature's definition: a Stockfish predicate, or our own. */

@@ -51,7 +51,7 @@ function MoveCell({
   if (!move?.move)
     return (
       <div className="move-cell ca-muted" style={{ cursor: 'default' }}>
-        â€”
+        —
       </div>
     )
   const annot = moveAnnotation(move)
@@ -96,9 +96,6 @@ const MoveList = () => {
   const { state, manager } = useGameState()
   const {
     currentMoveIndex,
-    isAnalysisInProgress,
-    analysisProgress,
-    isFullyAnalyzed,
     commentsMainline,
     aiGeneration,
   } = state
@@ -168,23 +165,6 @@ const MoveList = () => {
         <div className="grow" />
         <span className="eyebrow">eval after</span>
       </div>
-      {!isFullyAnalyzed && isAnalysisInProgress ? (
-        <div className="shrink-0 border-b border-border-tertiary px-3 py-2">
-          <div className="relative h-2.5 w-full rounded-full bg-background-secondary">
-            <div
-              className="absolute h-full rounded-full transition-[width] duration-500"
-              style={{
-                width: `${analysisProgress}%`,
-                left: 0,
-                background: 'var(--info)',
-              }}
-            />
-          </div>
-          <p className="mt-1 text-[10px] text-text-tertiary">
-            Analyzingâ€¦ {analysisProgress.toFixed(0)}%
-          </p>
-        </div>
-      ) : null}
       <div ref={listRef} className="movelist scroll-y min-h-0 flex-1">
         {Array.from({ length: pairCount }).map((_, pairIndex) => {
           const whiteIdx = pairIndex * 2

@@ -95,9 +95,7 @@ function leadInStep(
   }
 }
 
-/** `pinnedMoveIndex` (the survey) keeps the panels on the rated move while the
- * game board is stepped to other moves. */
-function useCommentaryView(pinnedMoveIndex?: number) {
+function useCommentaryView() {
   const { state, manager } = useGameState()
   const {
     commentsMainline,
@@ -105,7 +103,7 @@ function useCommentaryView(pinnedMoveIndex?: number) {
     aiGeneration,
     selectedPart,
   } = state
-  const currentMoveIndex = pinnedMoveIndex ?? state.currentMoveIndex
+  const currentMoveIndex = state.currentMoveIndex
   // The current ply along the shown line — shared by the board, the move cards
   // and the charts so they stay in sync. Open after the first move in the line.
   const [pvIdx, setPvIdx] = useState(1)
@@ -339,8 +337,8 @@ function useCommentaryView(pinnedMoveIndex?: number) {
 
 const CommentaryContext = createContext<ReturnType<typeof useCommentaryView> | null>(null)
 
-export function CommentaryProvider({ children, pinnedMoveIndex }: { children: React.ReactNode; pinnedMoveIndex?: number }) {
-  const view = useCommentaryView(pinnedMoveIndex)
+export function CommentaryProvider({ children }: { children: React.ReactNode }) {
+  const view = useCommentaryView()
   return <CommentaryContext.Provider value={view}>{children}</CommentaryContext.Provider>
 }
 
@@ -404,6 +402,7 @@ const Comments: React.FC = () => {
           </button>
         </div>
       </div>
+      {state.commentaryError ? <p className="px-3 py-1 text-[11px] text-text-warning" role="status">{state.commentaryError}</p> : null}
 
       <div className="scroll-y min-h-0 flex-1">
         {!activeComment ? (
@@ -470,32 +469,28 @@ const Comments: React.FC = () => {
  * A comment whose linked phrases drive the variation board: hovering a phrase plays its line
  * to the position the phrase is about and marks its squares; a click leaves the board there.
  */
-export function LinkedCommentText({ text, links, className }: { text: string; links?: CommentLink[]; className?: string }) {
+function LinkedCommentText({ text, links }: { text: string; links?: CommentLink[] }) {
   const { setHoverClaim, onSelectPly } = useCommentary()
   const highlight = (link: CommentLink): ClaimHighlight => ({
     part: link.part, supportPly: link.ply, text: link.phrase,
     evidence: { squares: [], pieces: [], baseline_squares: [], files: [], ...link.evidence } as ClaimHighlight['evidence'],
   })
-  return <CommentText text={text} className={className} links={links}
+  return <CommentText text={text} links={links}
     onLinkHover={link => setHoverClaim(link ? highlight(link) : null)}
     onLinkSelect={link => onSelectPly(link.part, link.ply)} />
 }
 
-/** `variationsOnly` (the survey) shows the variation board and line selector, without the rule evidence. */
-export function EvidencePanel({ variationsOnly = false }: { variationsOnly?: boolean } = {}) {
+export function EvidencePanel() {
   const { state, facts, gm, mainLine, altLine, selectedLine, lineKey, idx, setPvIdx,
     currentMoveIndex, selectedPart, setSelectedPart, onSelectPly, hoverClaim, setHoverClaim } = useCommentary()
-  const { manager } = useGameState()
   // A hovered statement of the other line previews that line on the variation board.
   const previewLine = hoverClaim && hoverClaim.part !== selectedPart
     ? (hoverClaim.part === 'alt' ? altLine : mainLine) ?? selectedLine
     : selectedLine
   return (
-    <aside className="analysis-evidence" aria-label={variationsOnly ? 'Variations' : 'Variations and supporting evidence'}
-      // In the survey a click anywhere in the panel gives the arrow keys to the line.
-      onMouseDown={variationsOnly ? () => manager.setFocusedBoard('variation') : undefined}>
+    <aside className="analysis-evidence" aria-label="Variations and supporting evidence">
       <section className="panel analysis-evidence-panel">
-        <div className="panel-head"><Icon name="list" size={15} /><h3>{variationsOnly ? 'Variations' : <>Variations &amp; evidence</>}</h3></div>
+        <div className="panel-head"><Icon name="list" size={15} /><h3>Variations &amp; evidence</h3></div>
         <div className="analysis-facts-layout flex flex-wrap items-start gap-3 p-3">
           <PvBoard line={previewLine} idx={idx} onIdx={setPvIdx}
             loadKey={`${currentMoveIndex}:${selectedPart}:${lineKey}`} highlight={hoverClaim} />
@@ -505,10 +500,10 @@ export function EvidencePanel({ variationsOnly = false }: { variationsOnly?: boo
             onHoverClaim={setHoverClaim} hoverClaim={hoverClaim} />
             : <p className="text-xs text-text-secondary">No rule facts for this move.</p>}
         </div>
-        {variationsOnly ? null : facts ? <RuleEvidenceRows key={currentMoveIndex} facts={facts} mainLine={mainLine} altLine={altLine}
+        {facts ? <RuleEvidenceRows key={currentMoveIndex} facts={facts} mainLine={mainLine} altLine={altLine}
           selectedPart={selectedPart} idx={idx} onSelectPly={onSelectPly} onHoverClaim={setHoverClaim} />
           : <GameFeatureContext key={currentMoveIndex} series={state.gameJson?.feature_series} ply={currentMoveIndex + 1} />}
-        {!variationsOnly && gm?.debug ? <div className="evidence-diagnostics"><ReasoningDetails debug={gm.debug} /></div> : null}
+        {gm?.debug ? <div className="evidence-diagnostics"><ReasoningDetails debug={gm.debug} /></div> : null}
       </section>
     </aside>
   )

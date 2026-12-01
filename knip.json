@@ -1,12 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": [
-    "src/pages/**/*.{ts,tsx}",
-    "next.config.ts",
-    "postcss.config.mjs",
-    "tailwind.config.js",
-    "eslint.config.mjs"
-  ],
+  "entry": ["src/pages/**/*.{ts,tsx}", "tests/*.cjs"],
   "project": ["src/**/*.{ts,tsx}"],
   "ignoreDependencies": [
     "eslint",

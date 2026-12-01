@@ -1,93 +1,8 @@
-import { Move } from './chess/Move'
-import { PgnHeaders } from './chess/PgnHeaders'
-import type { LlmEffort, LlmProvider } from '@/constants/llmProviders'
-
-// --- Message Type Enums ---
-export enum ClientWsMessageType {
-  GET_SESSION_METADATA = 'GET_SESSION_METADATA',
-  GET_DETAILED_ANALYSIS = 'GET_DETAILED_ANALYSIS',
-  GET_MOVE_LIST = 'GET_MOVE_LIST',
-  GET_GAME_ANALYSIS = 'GET_GAME_ANALYSIS',
-  SET_MODEL_PARAMS = 'SET_MODEL_PARAMS',
-}
-
-export enum ServerWsMessageType {
-  ERROR = 'ERROR',
-  SESSION_METADATA = 'SESSION_METADATA',
-  MOVE_LIST = 'MOVE_LIST',
-  ANALYSIS_UPDATE = 'ANALYSIS_UPDATE',
-  ANALYSIS_PROGRESS = 'ANALYSIS_PROGRESS',
-  FULL_ANALYSIS_COMPLETE = 'FULL_ANALYSIS_COMPLETE',
-  COMMENT_UPDATE = 'COMMENT_UPDATE',
-  COMMENT_HISTORY = 'COMMENT_HISTORY',
-  AI_COMMENT_UPDATE = 'AI_COMMENT_UPDATE',
-  AI_GENERATION_STATUS = 'AI_GENERATION_STATUS',
-  MODEL_PARAMS_UPDATED = 'MODEL_PARAMS_UPDATED',
-}
-
-// --- Client Message Payloads ---
-export interface GetSessionMetadataClientPayload {
-  session_id: string
-}
-
-export interface RequestAnalysisClientPayload {
-  move: Move
-}
-
-export interface SetModelParamsClientPayload {
-  provider?: LlmProvider
-  effort?: LlmEffort
-}
-
-// --- Server Message Payloads ---
-export interface SessionMetadataServerPayload {
-  headers: PgnHeaders
-  session_id: string
-}
-
-export interface MoveListServerPayload {
-  moveList: Move[]
-}
-
-export interface ErrorServerPayload {
-  message: string
-  details?: Record<string, string>
-}
-
-export interface NodeAnalysisUpdatePayload {
-  move: Move
-  pvs: Move[][]
-}
-
-export interface AnalysisProgressServerPayload {
-  current_move: number
-  total_moves: number
-  percentage: number
-  current_phase: string
-  current_move_san: string
-}
-
-export interface FullAnalysisCompleteServerPayload {
-  moves: Move[]
-  pvs: Record<number, Move[][]>
-}
-
-export interface CommentUpdateServerPayload {
-  moveId: number
-  context: 'mainline' | 'preview'
-  text: string
-  featuresUsed: string[]
-  hiddenFeatures?: Record<string, unknown>
-  analysisVersion?: number
-  generatedAt?: string
-}
-
-export interface CommentHistoryServerPayload {
-  items: CommentUpdateServerPayload[]
-}
+// Messages of the commentary stream of a job (`/jobs/{id}/ws`): `{ type, payload }`, with the
+// types AI_GENERATION_STATUS, AI_COMMENT_UPDATE and COMMENTARY_COMPLETE.
 
 /** Optional structured PV for hover boards in commentary (from job analysis). */
-export interface AiCommentPvLineEntry {
+interface AiCommentPvLineEntry {
   san: string
   fen: string
 }
@@ -146,34 +61,4 @@ export interface AiGenerationStatusServerPayload {
   endedAt?: number
   model?: string
   effort?: string
-}
-
-export interface ModelParamsUpdatedServerPayload {
-  provider: LlmProvider
-  effort: LlmEffort
-}
-
-// --- Generic Message Structures ---
-export interface ClientWsMessage {
-  type: ClientWsMessageType
-  payload?:
-    | GetSessionMetadataClientPayload
-    | RequestAnalysisClientPayload
-    | SetModelParamsClientPayload
-}
-
-export interface ServerWsMessage {
-  type: ServerWsMessageType
-  payload:
-    | ErrorServerPayload
-    | SessionMetadataServerPayload
-    | MoveListServerPayload
-    | NodeAnalysisUpdatePayload
-    | AnalysisProgressServerPayload
-    | FullAnalysisCompleteServerPayload
-    | CommentUpdateServerPayload
-    | CommentHistoryServerPayload
-    | AiCommentUpdateServerPayload
-    | AiGenerationStatusServerPayload
-    | ModelParamsUpdatedServerPayload
 }

@@ -1,7 +1,7 @@
 export type JobStatus = 'waiting' | 'processing' | 'engine_complete' | 'completed' | 'failed'
 
 /** Mirrors backend `PgnMetadata`. */
-export interface JobPgnHeaders {
+interface JobPgnHeaders {
   whiteName: string
   blackName: string
   whiteElo: number | null

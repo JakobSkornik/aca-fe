@@ -1,5 +1,5 @@
-// AUTO-GENERATED from the backend feature_catalog (scripts/export_feature_meta.py).
-// Do not edit by hand — change the backend catalog and re-run the script.
+// AUTO-GENERATED from the backend feature catalogue (scripts/export-feature-meta.py).
+// Do not edit by hand — change app/config/features.py in the backend and re-run the script.
 
 export type FeatureUnit = 'cp' | 'squares' | 'pawns' | 'count' | 'flag'
 
@@ -34,9 +34,10 @@ export const FEATURE_META: Record<string, FeatureMetaEntry> = {
   "ROOKS_CONNECTED": {"label": "Connected Rooks", "description": "Rooks defending each other along a rank or file.", "unit": "cp", "group": "Pieces", "source": "custom"},
   "PIECE_ACTIVITY": {"label": "Piece Activity", "description": "Piece mobility: squares the minor/major pieces can reach in the mobility area (Stockfish definition). Measured in squares.", "unit": "squares", "group": "Activity", "source": "stockfish"},
   "CENTER_CONTROL": {"label": "Center Control", "description": "Control of the central squares (d4, e4, d5, e5) by pawns and pieces.", "unit": "cp", "group": "Activity", "source": "custom"},
-  "SPACE": {"label": "Space", "description": "Space advantage: safe squares controlled behind the pawn chain.", "unit": "cp", "group": "Activity", "source": "stockfish"},
+  "SPACE": {"label": "Space", "description": "Space: squares attacked on the opponent's half of the board, weight 1 each.", "unit": "cp", "group": "Activity", "source": "stockfish"},
   "EVALUATE_KING_SAFETY": {"label": "King Safety", "description": "Overall king safety: pawn shelter, attacking pieces and exposed squares around the king.", "unit": "cp", "group": "King", "source": "custom"},
   "KING_DANGER": {"label": "King Danger", "description": "Pressure on the king (Stockfish king-danger core): enemy attackers and their weight, attacks next to the king, and weakly-defended squares around it. Negative for the side whose king is under fire.", "unit": "cp", "group": "King", "source": "stockfish"},
+  "KING_ZONE_ATTACKS": {"label": "King Zone Attacks", "description": "Minor/major pieces aiming at the enemy king's zone \u2014 an attack-arc counter that registers pressure before it becomes outright danger.", "unit": "count", "group": "King", "source": "stockfish"},
   "BACK_RANK": {"label": "Back-Rank Weakness", "description": "Risk of back-rank mate: a king hemmed in by its own pawns with no luft.", "unit": "cp", "group": "King", "source": "custom"},
   "KING_TROPISM": {"label": "King Tropism", "description": "How close the pieces are to the enemy king \u2014 a proxy for attacking pressure.", "unit": "cp", "group": "King", "source": "custom"},
   "CASTLING_RIGHTS": {"label": "Castling Rights", "description": "Retained castling rights \u2014 the flexibility to still castle either side.", "unit": "cp", "group": "King", "source": "custom"},

@@ -129,9 +129,7 @@ function VerticalEvalBar({
   )
 }
 
-/** `maxSize` caps the board (the survey keeps it small); `compact` trims padding, hides the
- * player plates and puts the flip button in the move controls. */
-const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { maxSize?: number; compact?: boolean } = {}) => {
+const MainlineChessboard = () => {
   const { state, manager } = useGameState()
   const {
     currentMoveIndex,
@@ -193,7 +191,7 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
         ? Math.max(280, window.innerHeight - 430) : MAX_BOARD_SIZE
       const next = Math.max(
         MIN_BOARD_SIZE,
-        Math.min(maxSize, heightCap, sizeCap, Math.floor(w - SIDE_GUTTER_PX)),
+        Math.min(heightCap, sizeCap, Math.floor(w - SIDE_GUTTER_PX)),
       )
       setRenderSize(next)
     }
@@ -205,7 +203,7 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
       ro.disconnect()
       window.removeEventListener('resize', update)
     }
-  }, [sizeCap, maxSize])
+  }, [sizeCap])
 
   const currentFen = manager.getCurrentPosition(currentMoveIndex)
 
@@ -332,7 +330,7 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
     <div
       className="panel"
       style={{
-        padding: compact ? 6 : 10,
+        padding: 10,
         // Focus cue: the board arrow keys don't drive is dimmed; a PV/line
         // hover also dims it to spotlight the variation viewer.
         opacity: focusedBoard === 'game' && !pvHover ? 1 : 0.6,
@@ -342,7 +340,7 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
       title="Arrow keys move this board (click to focus)"
     >
       <div ref={parentRef} className="flex w-full flex-col">
-        {isLoaded && !compact ? <PlayerPlate {...topPlate} /> : null}
+        {isLoaded ? <PlayerPlate {...topPlate} /> : null}
         <div
           ref={boardLayoutRef}
           className="board-stage"
@@ -415,7 +413,7 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
             </>
           ) : null}
         </div>
-        {isLoaded && !compact ? <PlayerPlate {...bottomPlate} /> : null}
+        {isLoaded ? <PlayerPlate {...bottomPlate} /> : null}
         {isLoaded ? (
           <div className="board-status">
             {curMove?.move ? (
@@ -455,7 +453,6 @@ const MainlineChessboard = ({ maxSize = MAX_BOARD_SIZE, compact = false }: { max
               setPlaying(false)
               manager.goToLast()
             })}
-            {compact ? navBtn('Flip board', 'flip', () => manager.flipBoard()) : null}
           </div>
         ) : null}
       </div>

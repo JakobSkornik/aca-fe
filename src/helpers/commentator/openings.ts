@@ -25,17 +25,9 @@ for (const [fen, entry] of Object.entries(ecoAll)) {
   openingBook[fen] = entry.name
 }
 
-export default openingBook
-
 export function getOpeningName(move: Move): string | null {
   const position = move.position
   if (!position) return null
   const openingName = openingBook[position] || null
   return openingName
-}
-
-export function getOpeningComment(move: Move): string | null {
-  const openingName = getOpeningName(move)
-  const comment = openingName ? `Book move: ${openingName}.` : null
-  return comment
 }

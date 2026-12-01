@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Icon from '@/components/ui/Icon'
 
-export type SelectOption = { value: string; label: string; hint?: string }
+type SelectOption = { value: string; label: string; hint?: string }
 
 type Props = {
   value: string

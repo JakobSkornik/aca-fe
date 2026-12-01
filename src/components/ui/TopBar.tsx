@@ -9,7 +9,7 @@ type TopBarProps = {
   className?: string
 }
 
-export function TopBar({ subtitle, right, onLogoClick, className = '' }: TopBarProps) {
+function TopBar({ subtitle, right, onLogoClick, className = '' }: TopBarProps) {
   const { theme, toggle } = useTheme()
   return (
     <header className={`ca-topbar ${className}`}>

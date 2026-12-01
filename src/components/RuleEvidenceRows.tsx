@@ -17,7 +17,7 @@ function Source({ name }: { name?: string }) {
 }
 
 /** Native-unit chart with one x coordinate per ply; gaps stay gaps. */
-export function EvidenceChart({ values, anchor, cursor, limit, label, unit, feature }: {
+function EvidenceChart({ values, anchor, cursor, limit, label, unit, feature }: {
   values: (number | null)[]; anchor: number | null; cursor?: number; limit?: number
   label: string; unit: string; feature?: string
 }) {

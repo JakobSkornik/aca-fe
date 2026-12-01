@@ -1,39 +1,19 @@
 import { Chess } from 'chess.js'
-import webSocketService from '../services/WebSocketService'
 import { Move } from '../types/chess/Move'
 import { PgnHeaders } from '../types/chess/PgnHeaders'
-import {
-  MoveList,
-  formatCapturesForDisplay,
-  convertMoveArrayToMoveList,
-  integratePvsIntoMoveList,
-} from '../helpers/moveListUtils'
+import { MoveList } from '../helpers/moveListUtils'
 import {
   applyCaptureFromMoveResult,
   cloneCaptureCount,
   emptyCaptureCount,
 } from '../helpers/captureUtils'
-import {
-  ClientWsMessageType,
-  ServerWsMessage,
-  ServerWsMessageType,
-  SessionMetadataServerPayload,
-  ErrorServerPayload,
-  MoveListServerPayload,
-  NodeAnalysisUpdatePayload,
-  AnalysisProgressServerPayload,
-  FullAnalysisCompleteServerPayload,
-  AiCommentUpdateServerPayload,
-  AiGenerationStatusServerPayload,
-  ModelParamsUpdatedServerPayload,
-  SetModelParamsClientPayload,
-} from '../types/WebSocketMessages'
 import { jobService } from '../services/JobService'
-import { CaptureCount } from '../types/chess/CaptureCount'
 import { chessPositionManager } from '../helpers/ChessPositionManager'
 import { GameJson, GameMove } from '../types/GameJson'
 import type {
   AiCommentLlmDebug,
+  AiCommentUpdateServerPayload,
+  AiGenerationStatusServerPayload,
   ResolvedAnnotationToken,
 } from '../types/WebSocketMessages'
 import type {
@@ -64,31 +44,17 @@ export type CommentaryBoardOverlay = {
 } | null
 
 export type GameStateSnapshot = {
-  game: Chess
   isLoaded: boolean
   pgnHeaders: PgnHeaders | null
-  isWsConnected: boolean
-  wsError: string | null
-  isAnalysisInProgress: boolean
-  isFullyAnalyzed: boolean
-  analysisProgress: number
+  /** Set when streamed commentary finished but the stored game could not be read again. */
+  commentaryError: string | null
   // Move state
   moves: MoveList
   currentMoveIndex: number
   commentsMainline: MainlineComment[]
-  /** Move ids whose LLM comment has been viewed â€” drives the read/unread dot. */
+  /** Move ids whose LLM comment has been viewed — drives the read/unread dot. */
   readCommentMoveIds: Set<number>
-  pendingComments: {
-    moveId: number
-    context: 'mainline' | 'preview'
-    text: string
-  }[]
-  aiComments: {
-    moveId: number
-    moveIndex: number
-    context: 'mainline' | 'preview'
-    data: Record<string, unknown>
-  }[]
+  /** Provider and effort last chosen in the submit form. */
   modelParams: { provider: LlmProvider; effort: LlmEffort }
   aiGeneration: Record<
     number,
@@ -149,20 +115,13 @@ export class GameStateManager {
 
   constructor() {
     this.state = {
-      game: new Chess(),
       isLoaded: false,
       pgnHeaders: null,
-      isWsConnected: false,
-      wsError: null,
-      isAnalysisInProgress: false,
-      isFullyAnalyzed: false,
-      analysisProgress: 0,
+      commentaryError: null,
       moves: new MoveList(),
       currentMoveIndex: 0,
       commentsMainline: [],
       readCommentMoveIds: new Set(),
-      pendingComments: [],
-      aiComments: [],
       modelParams: {
         provider: DEFAULT_LLM_PROVIDER,
         effort: DEFAULT_LLM_EFFORT,
@@ -285,13 +244,9 @@ export class GameStateManager {
   loadGameFromJson(data: GameJson) {
     this.disconnectJobCommentaryWs()
     this.state.aiGeneration = {}
-    this.state.aiComments = []
     this.state.boardOrientation = 'white'
     this.state.isLoaded = false
-    this.state.isAnalysisInProgress = false
-    this.state.isFullyAnalyzed = true
-    this.state.analysisProgress = 100
-    this.state.wsError = null
+    this.state.commentaryError = null
     this.state.commentsMainline = []
     this.state.readCommentMoveIds = new Set()
     this.state.commentaryBoardOverlay = null
@@ -430,22 +385,6 @@ export class GameStateManager {
     this.notify()
   }
 
-  // --- Unified Move Analysis ---
-  requestMoveAnalysis(move: Move) {
-    webSocketService.sendMessage({
-      type: ClientWsMessageType.GET_DETAILED_ANALYSIS,
-      payload: { move },
-    })
-  }
-
-  // --- Current Move Analysis Check ---
-  checkAndRequestCurrentMoveAnalysis() {
-    const currentMove = this.getCurrentMove()
-    if (currentMove && !currentMove.isAnalyzed) {
-      this.requestMoveAnalysis(currentMove)
-    }
-  }
-
   // --- Unified Navigation ---
   /** Mark the current move's comment as read (dims its move-list dot). */
   private markCurrentMoveRead() {
@@ -459,7 +398,6 @@ export class GameStateManager {
       this.state.commentaryBoardOverlay = null
       this.state.focusedBoard = 'game'
       this.markCurrentMoveRead()
-      this.checkAndRequestCurrentMoveAnalysis()
       this.notify()
     }
   }
@@ -470,7 +408,6 @@ export class GameStateManager {
       this.state.currentMoveIndex = nextIndex
       this.state.commentaryBoardOverlay = null
       this.markCurrentMoveRead()
-      this.checkAndRequestCurrentMoveAnalysis()
       this.notify()
     }
   }
@@ -481,7 +418,6 @@ export class GameStateManager {
       this.state.currentMoveIndex = prevIndex
       this.state.commentaryBoardOverlay = null
       this.markCurrentMoveRead()
-      this.checkAndRequestCurrentMoveAnalysis()
       this.notify()
     }
   }
@@ -489,27 +425,13 @@ export class GameStateManager {
   goToFirst() {
     this.state.currentMoveIndex = 0
     this.state.commentaryBoardOverlay = null
-    this.checkAndRequestCurrentMoveAnalysis()
     this.notify()
   }
 
   goToLast() {
     this.state.currentMoveIndex = this.state.moves.getMainlineMoveCount() - 1
     this.state.commentaryBoardOverlay = null
-    this.checkAndRequestCurrentMoveAnalysis()
     this.notify()
-  }
-
-  getCurrentMove(): Move | null {
-    return this.state.moves.getMoveAtIndex(this.state.currentMoveIndex)
-  }
-
-  getCurrentPositionUnified(): string | null {
-    return this.getPositionForIndex(this.state.currentMoveIndex)
-  }
-
-  getCurrentCaptures() {
-    return this.state.moves.getCapturesForMove(this.state.currentMoveIndex)
   }
 
   /** FEN after the move at `index` (start position when `index` is 0 or negative). */
@@ -520,59 +442,10 @@ export class GameStateManager {
     return this.state.moves.getPositionForIndex(index)
   }
 
-  // --- Backend interaction ---
-  connectToSession(sessionId: string) {
-    this.state.isLoaded = false
-    this.state.pgnHeaders = null
-    this.state.moves = new MoveList()
-    this.state.currentMoveIndex = 0
-    this.state.wsError = null
-    this.notify()
-    webSocketService.connect(sessionId, {
-      onOpen: this.handleWsOpen,
-      onMessage: this.handleWsMessage,
-      onError: this.handleWsError,
-      onClose: this.handleWsClose,
-    })
-  }
-
-  disconnectSession() {
-    this.disconnectJobCommentaryWs()
-    webSocketService.disconnect()
-    this.state.isWsConnected = false
-    this.state.isLoaded = false
-    this.state.isAnalysisInProgress = false
-    this.state.analysisProgress = 0
-    this.state.isFullyAnalyzed = false
-    this.state.pgnHeaders = null
-    this.state.moves = new MoveList()
-    this.state.currentMoveIndex = 0
-    this.notify()
-  }
-
-  requestFullGameAnalysis() {
-    if (this.state.isAnalysisInProgress) return
-    this.state.isAnalysisInProgress = true
-    this.state.analysisProgress = 0
-    this.notify()
-    webSocketService.sendMessage({
-      type: ClientWsMessageType.GET_GAME_ANALYSIS,
-    })
-  }
-
   private applyAiCommentUpdatePayload(aiPayload: AiCommentUpdateServerPayload) {
     const idx = this.state.moves.findMoveIndexById(aiPayload.moveId)
     if (idx === -1) return
     if (aiPayload.context !== 'mainline') return
-    this.state.aiComments = [
-      ...this.state.aiComments.filter((c) => c.moveId !== aiPayload.moveId || c.context !== aiPayload.context),
-      {
-        moveId: aiPayload.moveId,
-        moveIndex: idx,
-        context: aiPayload.context,
-        data: aiPayload.data,
-      },
-    ]
     try {
       const raw = aiPayload.data as Record<string, unknown>
       const summary = String(raw?.summary || raw?.commentary || '')
@@ -666,7 +539,7 @@ export class GameStateManager {
       await new Promise((resolve) => setTimeout(resolve, Math.min(250 * (attempt + 1), 1500)))
     }
     if (epoch === this.commentaryRefreshEpoch) {
-      this.state.wsError = 'Commentary finished, but final results could not be refreshed. Reopen the game to retry.'
+      this.state.commentaryError = 'Commentary finished, but final results could not be refreshed. Reopen the game to retry.'
       this.notify()
     }
   }
@@ -755,162 +628,10 @@ export class GameStateManager {
     }
   }
 
-  // --- WebSocket Handlers ---
-  private handleWsOpen = () => {
-    this.state.isWsConnected = true
-    this.state.wsError = null
+  // --- Provider and effort of the submit form ---
+  setModelParams(params: Partial<GameStateSnapshot['modelParams']>) {
+    this.state.modelParams = { ...this.state.modelParams, ...params }
     this.notify()
-    this.requestPgnHeaders()
-    this.requestMoveList()
-  }
-
-  private handleWsMessage = (srvMsg: ServerWsMessage) => {
-    // message dispatch
-    switch (srvMsg.type) {
-      case ServerWsMessageType.ERROR:
-        const errorPayload = srvMsg.payload as ErrorServerPayload
-        this.state.wsError = errorPayload.message
-        this.state.isLoaded = false
-        this.state.isAnalysisInProgress = false
-        this.state.analysisProgress = 0
-        this.notify()
-        break
-
-      case ServerWsMessageType.SESSION_METADATA:
-        const metadataPayload = srvMsg.payload as SessionMetadataServerPayload
-        this.state.pgnHeaders = metadataPayload.headers
-        this.state.isLoaded = true
-        this.state.wsError = null
-        this.notify()
-        break
-
-      case ServerWsMessageType.MOVE_LIST:
-        const moveListPayload = srvMsg.payload as MoveListServerPayload
-        this.state.moves.handleWsMoveListPayload(moveListPayload)
-        this.state.isLoaded = true
-        this.state.wsError = null
-        // Try to resolve any pending comments now that moves exist
-        this._flushPendingComments()
-        this.notify()
-        break
-
-      case ServerWsMessageType.ANALYSIS_UPDATE:
-        const analysisPayload = srvMsg.payload as NodeAnalysisUpdatePayload
-        if (analysisPayload.move.context === 'mainline') {
-          this.state.moves.handleWsNodeAnalysisUpdatePayload(analysisPayload)
-        }
-        this._flushPendingComments()
-        this.notify()
-        break
-
-      case ServerWsMessageType.ANALYSIS_PROGRESS:
-        const progressPayload = srvMsg.payload as AnalysisProgressServerPayload
-        this.state.analysisProgress = progressPayload.percentage
-        this.notify()
-        break
-
-      case ServerWsMessageType.FULL_ANALYSIS_COMPLETE:
-        const completePayload =
-          srvMsg.payload as FullAnalysisCompleteServerPayload
-        // full analysis complete
-        const convertedMoves = convertMoveArrayToMoveList(completePayload.moves)
-        const finalMoves = completePayload.pvs
-          ? integratePvsIntoMoveList(convertedMoves, completePayload.pvs)
-          : convertedMoves
-
-        // Apply classifications to the new move list
-        finalMoves.applyClassificationsToAllMoves()
-
-        this.state.moves = finalMoves
-        this.state.isAnalysisInProgress = false
-        this.state.analysisProgress = 100
-        this.state.isFullyAnalyzed = true
-        this._flushPendingComments()
-        this.notify()
-        break
-
-      case ServerWsMessageType.COMMENT_UPDATE:
-        // Engine/heuristic comments from commenting_service; list is AI-only (AI_COMMENT_UPDATE).
-        break
-
-      case ServerWsMessageType.AI_COMMENT_UPDATE:
-        this.applyAiCommentUpdatePayload(
-          srvMsg.payload as AiCommentUpdateServerPayload,
-        )
-        break
-
-      case ServerWsMessageType.AI_GENERATION_STATUS:
-        const genPayload = srvMsg.payload as AiGenerationStatusServerPayload
-        if (genPayload.status === 'start') {
-          if (genPayload.context === 'mainline') this.patchGameMove(genPayload.moveId, { commentary_status: 'generating' })
-          this.state.aiGeneration = {
-            ...this.state.aiGeneration,
-            [genPayload.moveId]: {
-              context: genPayload.context,
-              startedAt: genPayload.startedAt || Date.now() / 1000,
-              model: genPayload.model,
-              effort: genPayload.effort,
-            },
-          }
-        } else if (genPayload.status === 'end') {
-          const nextGen = { ...this.state.aiGeneration }
-          delete nextGen[genPayload.moveId]
-          this.state.aiGeneration = nextGen
-        }
-        this.notify()
-        break
-
-      case ServerWsMessageType.MODEL_PARAMS_UPDATED:
-        const paramsPayload = srvMsg.payload as ModelParamsUpdatedServerPayload
-        this.state.modelParams = {
-          provider: paramsPayload.provider,
-          effort: paramsPayload.effort,
-        }
-        // New model settings invalidate existing AI-generated commentary
-        this.state.commentsMainline = []
-        this.state.readCommentMoveIds = new Set()
-        this.state.aiComments = []
-        this.state.pendingComments = []
-        this.state.commentaryComplete = false
-        this.notify()
-        break
-
-      default:
-        break
-    }
-  }
-
-  private handleWsError = () => {
-    this.state.isWsConnected = false
-    this.state.wsError = 'WebSocket connection error.'
-    this.state.isLoaded = false
-    this.state.isAnalysisInProgress = false
-    this.state.analysisProgress = 0
-    this.notify()
-  }
-
-  private handleWsClose = () => {
-    this.state.isWsConnected = false
-    this.state.isLoaded = false
-    this.notify()
-  }
-
-  requestPgnHeaders() {
-    webSocketService.sendMessage({
-      type: ClientWsMessageType.GET_SESSION_METADATA,
-    })
-  }
-
-  requestMoveList() {
-    webSocketService.sendMessage({ type: ClientWsMessageType.GET_MOVE_LIST })
-  }
-
-  // --- Model Params Controls ---
-  setModelParams(params: Partial<SetModelParamsClientPayload>) {
-    webSocketService.sendMessage({
-      type: ClientWsMessageType.SET_MODEL_PARAMS,
-      payload: params,
-    })
   }
 
   getModelParams() {
@@ -918,39 +639,12 @@ export class GameStateManager {
   }
 
   // --- Utility accessors for UI ---
-  getCommentsForDisplay() {
-    return this.state.commentsMainline
-  }
-
-  getCommentsMainline() {
-    return this.state.commentsMainline
-  }
-  getMainlineMovesList() {
-    return this.state.moves.getMainlineMoves()
-  }
-
   getDisplayedMovesList() {
     return this.state.moves.getMainlineMoves()
   }
 
-  getDisplayedPreviewMovesList() {
-    return []
-  }
-
   getMainlineMove(index: number) {
     return this.state.moves.getMoveAtIndex(index)
-  }
-
-  getPvMoves(index: number) {
-    return this.state.moves.getPvMoves(index)
-  }
-
-  getPv1(index: number) {
-    return this.state.moves.getPv1(index)
-  }
-
-  getPv2(index: number) {
-    return this.state.moves.getPv2(index)
   }
 
   getCurrentPosition(index: number) {
@@ -966,31 +660,8 @@ export class GameStateManager {
     return position
   }
 
-  getCapturesForMove(index: number) {
-    return this.state.moves.getCapturesForMove(index)
-  }
-
-  getMoveAnnotation(index: number) {
-    return this.state.moves.getMoveAnnotation(index)
-  }
-
-  getMoveEvaluation(index: number) {
-    return this.state.moves.getMoveEvaluation(index)
-  }
-
-  hasPvMoves(index: number) {
-    return this.state.moves.hasPvMoves(index)
-  }
-
   getMainlineMoveCount() {
     return this.state.moves.getMainlineMoveCount()
-  }
-
-  formatCapturesForDisplay(
-    captures: CaptureCount | undefined,
-    isWhitePerspective: boolean,
-  ) {
-    return formatCapturesForDisplay(captures, isWhitePerspective)
   }
 
   setCommentaryBoardOverlay(overlay: CommentaryBoardOverlay) {
@@ -1004,37 +675,7 @@ export class GameStateManager {
     this.notify()
   }
 
-  updateMoveAnnotations(updatedMoves: MoveList) {
-    this.state.moves = updatedMoves
-    this.notify()
-  }
-
-  // --- ID Management ---
-  getNextId(): number {
-    return this.state.moves.getNextId()
-  }
-
-  // Resolve buffered comments that arrived before moves were present
-  private _flushPendingComments() {
-    if (this.state.pendingComments.length === 0) return
-    const remaining: typeof this.state.pendingComments = []
-    for (const pending of this.state.pendingComments) {
-      const idx = this.state.moves.findMoveIndexById(pending.moveId)
-      if (idx !== -1) {
-        const commentItem: MainlineComment = {
-          moveId: pending.moveId,
-          moveIndex: idx,
-          text: pending.text,
-        }
-        this.upsertMainlineComment(commentItem)
-      } else {
-        remaining.push(pending)
-      }
-    }
-    this.state.pendingComments = remaining
-  }
-
-  /** At most one mainline comment row per moveId (WS + JSON must not append duplicates). */
+  /** At most one mainline comment row per moveId (stream and stored game must not append duplicates). */
   private upsertMainlineComment(item: MainlineComment) {
     this.state.commentsMainline = [
       ...this.state.commentsMainline.filter((c) => c.moveId !== item.moveId),

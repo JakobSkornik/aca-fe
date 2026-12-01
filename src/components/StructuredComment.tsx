@@ -28,7 +28,7 @@ type Props = {
 }
 
 /** One statement of a line, hoverable: the pieces and squares it is about light up. */
-export const ClaimChip: React.FC<{
+const ClaimChip: React.FC<{
   claim: CommentFactsClaim
   part: CommentPart
   active: boolean

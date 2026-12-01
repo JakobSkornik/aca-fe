@@ -8,7 +8,7 @@ const NAMES: Record<string, string> = { K: 'king', Q: 'queen', R: 'rook', B: 'bi
 
 /** One piece drawn instead of its letter. The letter stays as the alternative text, so
  * copied text and screen readers still get plain algebraic notation. */
-export const Figurine: React.FC<{ piece: string; side: Side }> = ({ piece, side }) => (
+const Figurine: React.FC<{ piece: string; side: Side }> = ({ piece, side }) => (
   // eslint-disable-next-line @next/next/no-img-element
   <img className={`figurine figurine-${side}`} src={`/icons/pieces/${side}${piece.toLowerCase()}.svg`}
     alt={piece} title={`${side === 'w' ? 'White' : 'Black'} ${NAMES[piece]}`} draggable={false} />

@@ -1,11 +1,11 @@
 import type { ResolvedAnnotationToken } from './WebSocketMessages'
 
-export interface MoveScore {
+interface MoveScore {
   cp: number | null
   mate: number | null
 }
 
-export interface VariationKeyFactorJson {
+interface VariationKeyFactorJson {
   text: string
   text_state?: string | null
   features?: string[]
@@ -13,7 +13,7 @@ export interface VariationKeyFactorJson {
   flag_note?: string | null
 }
 
-export interface Variation {
+interface Variation {
   rank: number
   move_san: string
   score: MoveScore | null
@@ -26,7 +26,7 @@ export interface Variation {
   key_factors?: VariationKeyFactorJson[]
 }
 
-export type GamePhase = 'early' | 'mid' | 'end'
+type GamePhase = 'early' | 'mid' | 'end'
 
 export interface GameMove {
   mn: number
@@ -88,8 +88,6 @@ export interface MoveDebugJson {
   contract_ok: boolean | null
 }
 
-export type CommentaryLevel = 'beginner' | 'intermediate' | 'expert'
-
 export interface CommentFactsLine {
   start_fen: string
   san: string[]
@@ -106,7 +104,7 @@ export interface CommentFactsLine {
 }
 
 /** A piece the statement is about, at the claim's support position. */
-export interface ClaimEvidencePiece {
+interface ClaimEvidencePiece {
   square: string
   piece: string
   color: 'white' | 'black'
@@ -186,7 +184,7 @@ export interface CommentFactsJson {
     display_line: CommentFactsLine | null
     claims: CommentFactsClaim[]
     /** When true this is the clearly-worse runner-up shown to contrast a top
-     * move that was played â€” not a better move that was missed. */
+     * move that was played — not a better move that was missed. */
     is_inferior?: boolean
     /** better | weaker | comparable, for the mover; absent in older material. */
     comparison?: string | null
@@ -196,7 +194,7 @@ export interface CommentFactsJson {
   }
 }
 
-export interface GameMetadata {
+interface GameMetadata {
   initial_fen?: string | null
   id: string
   white: string
@@ -217,7 +215,7 @@ export interface GameMetadata {
   commentary_writer?: string | null
 }
 
-export interface AnalysisInfo {
+interface AnalysisInfo {
   engine: string
   depth: number
   multipv: number

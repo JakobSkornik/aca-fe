@@ -1,6 +1,6 @@
 import React from 'react'
 
-export type StatusBadgeVariant =
+type StatusBadgeVariant =
   | 'waiting'
   | 'processing'
   | 'engine'
@@ -32,5 +32,3 @@ export function StatusBadge({ variant, children, className = '' }: Props) {
     </span>
   )
 }
-
-export default StatusBadge

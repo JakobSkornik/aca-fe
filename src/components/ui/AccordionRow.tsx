@@ -28,5 +28,3 @@ export function AccordionRow({ label, defaultOpen = false, children, className =
     </div>
   )
 }
-
-export default AccordionRow

@@ -10,22 +10,6 @@ function sideAndMoveNoFromFen(fen: string): { turn: 'w' | 'b'; moveNo: number } 
   return { turn, moveNo }
 }
 
-/** Number a SAN line given the position the line starts FROM. */
-export function formatNumberedLine(startFen: string, sans: string[]): NumberedSan[] {
-  let { turn, moveNo } = sideAndMoveNoFromFen(startFen)
-  return sans.map((san, i) => {
-    let label: string
-    if (turn === 'w') {
-      label = `${moveNo}.${san}`
-    } else {
-      label = i === 0 ? `${moveNo}...${san}` : san
-    }
-    if (turn === 'b') moveNo += 1
-    turn = turn === 'w' ? 'b' : 'w'
-    return { label, san }
-  })
-}
-
 /**
  * Number a line when only the per-step FENs (positions AFTER each move) are
  * known: the first step's FEN tells whose move it was and the move number.
@@ -50,12 +34,6 @@ export function formatNumberedSteps(steps: { san: string; fen: string }[]): Numb
     turn = turn === 'w' ? 'b' : 'w'
     return { label: s.san ? label : 'Start', san: s.san }
   })
-}
-
-export function numberedLineString(startFen: string, sans: string[]): string {
-  return formatNumberedLine(startFen, sans)
-    .map((x) => x.label)
-    .join(' ')
 }
 
 /**

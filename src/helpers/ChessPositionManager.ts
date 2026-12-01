@@ -1,7 +1,7 @@
 import { Chess, Square, Piece, Move as ChessMove } from 'chess.js'
 import { Move } from '@/types/chess/Move'
 
-export class ChessPositionManager {
+class ChessPositionManager {
   private chess: Chess
   private currentPosition: string = 'start'
 

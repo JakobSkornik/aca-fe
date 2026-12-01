@@ -30,7 +30,7 @@ function tint(color: string, alpha: string) {
   return `color-mix(in srgb, ${color} ${alpha}, transparent)`
 }
 
-export function fileSquares(file: string): Square[] {
+function fileSquares(file: string): Square[] {
   return ['1', '2', '3', '4', '5', '6', '7', '8'].map((r) => `${file}${r}` as Square)
 }
 

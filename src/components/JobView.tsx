@@ -10,6 +10,7 @@ import { useBackendHealth } from '@/hooks/useBackendHealth'
 import { JobPipeline } from '@/components/job/JobPipeline'
 import { StatusBadge } from '@/components/ui/StatusBadge'
 import { modelSummaryForProvider } from '@/constants/llmProviders'
+import { useJobOptions } from '@/hooks/useJobOptions'
 import { commentaryWriterLabel } from '@/constants/commentaryWriters'
 
 interface JobViewProps {
@@ -80,6 +81,7 @@ function cardTitle(status: JobResponse['status']): string {
 }
 
 const JobView: React.FC<JobViewProps> = ({ jobId }) => {
+  const { allProviders } = useJobOptions()
   const [job, setJob] = useState<JobResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
@@ -314,7 +316,7 @@ const JobView: React.FC<JobViewProps> = ({ jobId }) => {
                 <div className="flex justify-between gap-2">
                   <dt className="shrink-0 text-text-tertiary">Provider default</dt>
                   <dd className="truncate text-right font-mono text-text-secondary">
-                    {modelSummaryForProvider(job.llm_provider)}
+                    {modelSummaryForProvider(allProviders, job.llm_provider)}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-2">

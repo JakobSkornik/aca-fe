@@ -4,12 +4,8 @@ import { jobService } from '@/services/JobService'
 import { useGameState } from '@/contexts/GameStateContext'
 import { Card } from '@/components/ui/Card'
 import Select from '@/components/ui/Select'
-import {
-  LLM_PROVIDER_OPTIONS,
-  providerSupportsEffort,
-  type LlmEffort,
-  type LlmProvider,
-} from '@/constants/llmProviders'
+import { type LlmEffort, type LlmProvider } from '@/constants/llmProviders'
+import { useJobOptions } from '@/hooks/useJobOptions'
 import {
   COMMENTARY_WRITER_OPTIONS,
   DEFAULT_COMMENTARY_WRITER,
@@ -40,12 +36,18 @@ const LandingNewAnalysis: React.FC = () => {
     () => COMMENTARY_WRITER_OPTIONS.find((o) => o.value === commentaryWriter),
     [commentaryWriter],
   )
+  const { providers: providerOptions, defaultProvider, loaded: providersLoaded } = useJobOptions()
   const selectedProviderOption = useMemo(
-    () => LLM_PROVIDER_OPTIONS.find((o) => o.value === provider),
-    [provider],
+    () => providerOptions.find((o) => o.value === provider),
+    [providerOptions, provider],
   )
-  const showEffort = providerSupportsEffort(provider)
+  const showEffort = selectedProviderOption?.supportsEffort ?? true
   const fileRef = useRef<HTMLInputElement>(null)
+
+  // The remembered provider may not be offered by this backend.
+  useEffect(() => {
+    if (providersLoaded && !providerOptions.some((o) => o.value === provider)) setProvider(defaultProvider)
+  }, [providersLoaded, providerOptions, defaultProvider, provider])
 
   useEffect(() => {
     const recover = router.query.recover
@@ -227,7 +229,7 @@ const LandingNewAnalysis: React.FC = () => {
             <Select
               value={provider}
               onChange={(v) => setProvider(v as LlmProvider)}
-              options={LLM_PROVIDER_OPTIONS.map((opt) => ({ value: opt.value, label: opt.label }))}
+              options={providerOptions.map((opt) => ({ value: opt.value, label: opt.label }))}
             />
             {selectedProviderOption ? (
               <p className="mt-1 text-[10px] leading-snug text-text-tertiary">

@@ -1,7 +1,7 @@
 import type { GameMove } from '@/types/GameJson'
 import type { AiCommentLlmDebug } from '@/types/WebSocketMessages'
 
-export interface CommentStatusBadgeProps {
+interface CommentStatusBadgeProps {
   move?: GameMove | null
   llmDebug?: AiCommentLlmDebug
   generating?: boolean
@@ -16,7 +16,7 @@ const LABELS: Record<string, string> = {
   instructional: 'Template', template: 'Template', skipped: 'Skipped',
 }
 
-export function getCommentStatus({ move, generating, commentaryComplete }: CommentStatusBadgeProps): { label: string; reason?: string | null } | null {
+function getCommentStatus({ move, generating, commentaryComplete }: CommentStatusBadgeProps): { label: string; reason?: string | null } | null {
   if (generating) return { label: 'Generating' }
   const status = move?.commentary_status
   if (status && LABELS[status]) return { label: LABELS[status], reason: move?.commentary_reason }
@@ -27,7 +27,7 @@ export function getCommentStatus({ move, generating, commentaryComplete }: Comme
   return null
 }
 
-export function CommentStatusBadge(props: CommentStatusBadgeProps) {
+function CommentStatusBadge(props: CommentStatusBadgeProps) {
   const status = getCommentStatus(props)
   if (!status) return null
   return <span className="inline-flex rounded border border-border-tertiary px-1.5 py-0.5 text-[10px] text-text-secondary" title={status.reason || undefined} role="status">{status.label}</span>
